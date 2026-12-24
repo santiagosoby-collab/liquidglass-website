@@ -1,0 +1,564 @@
+﻿<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liquid Glass for OpenCode — type /liquidglass, get glass</title>
+  <meta name="description" content="A one-command OpenCode plugin (V2) that restyles any website with the Liquid Glass UI: glass buttons and boxes, blue primary actions, light/dark themes." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ---------- Design tokens (Liquid Glass system) ---------- */
+    :root {
+      color-scheme: light;
+      --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --space-1: 0.5rem; --space-2: 0.75rem; --space-3: 1rem;
+      --space-4: 1.5rem; --space-5: 2rem; --space-6: 3rem; --space-7: 4.5rem;
+      --radius: 20px; --radius-sm: 12px;
+      --bg: #f7f7f5; --surface: #ffffff; --surface-2: #efefeb;
+      --text: #171713; --muted: #6f6f68; --border: #e4e4de;
+      --header-bg: rgb(247 247 245 / 0.82);
+      --accent: #0066ff; --cta: #0066ff;
+      --liquid-shadow: 0 0 6px rgba(0,0,0,.03), 0 2px 6px rgba(0,0,0,.08), inset 3px 3px .5px -3px rgba(0,0,0,.9), inset -3px -3px .5px -3px rgba(0,0,0,.85), inset 1px 1px 1px -.5px rgba(0,0,0,.6), inset -1px -1px 1px -.5px rgba(0,0,0,.6), inset 0 0 6px 6px rgba(0,0,0,.12), inset 0 0 2px 2px rgba(0,0,0,.06), 0 0 12px rgba(255,255,255,.15);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111110; --surface: #1b1b19; --surface-2: #242422;
+      --text: #f4f4ef; --muted: #a6a69d; --border: #2e2e2b;
+      --header-bg: rgb(17 17 16 / 0.82);
+      --accent: #6aa6ff;
+      --liquid-shadow: 0 0 8px rgba(0,0,0,.03), 0 2px 6px rgba(0,0,0,.08), inset 3px 3px .5px -3.5px rgba(255,255,255,.09), inset -3px -3px .5px -3.5px rgba(255,255,255,.85), inset 1px 1px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.6), inset 0 0 6px 6px rgba(255,255,255,.12), inset 0 0 2px 2px rgba(255,255,255,.06), 0 0 12px rgba(0,0,0,.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background-color: color-mix(in srgb, var(--muted) 55%, transparent);
+      background-clip: padding-box; border: 3px solid transparent; border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: var(--accent); background-clip: padding-box; }
+    ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+    body {
+      margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      transition: background-color .3s ease, color .3s ease;
+    }
+    h1, h2, h3, p { margin: 0; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+    .container { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+    .section { padding-block: clamp(var(--space-6), 8vw, var(--space-7)); }
+    .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+    .section-title { font-size: clamp(1.6rem, 3.5vw, 2.25rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-top: var(--space-2); }
+    .section-lead { color: var(--muted); max-width: 62ch; margin-top: var(--space-2); }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); }
+    .logo { font-size: 1.2rem; font-weight: 800; letter-spacing: -.03em; text-decoration: none; }
+    .logo span { color: var(--accent); }
+    .site-nav { display: flex; align-items: center; gap: var(--space-4); }
+    .site-nav a { color: var(--muted); font-size: .95rem; font-weight: 500; text-decoration: none; }
+    .site-nav a:hover { color: var(--text); }
+
+    /* Theme switch — Uiverse by ErzenXz, Liquid Glass restyle, 60x30 */
+    .theme-switch { position: relative; display: inline-block; width: 60px; height: 30px; flex: none; cursor: pointer; }
+    .theme-switch input[type="checkbox"] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .theme-switch-track {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      border-radius: 999px; box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
+      backdrop-filter: url("#container-glass");
+      transition: background-color .3s ease-in-out; pointer-events: none;
+    }
+    .theme-switch-handle {
+      position: absolute; top: 4px; left: 4px; width: 22px; height: 22px;
+      display: grid; place-items: center; overflow: hidden;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      border-radius: 50%; box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(6px) saturate(1.5); backdrop-filter: blur(6px) saturate(1.5);
+      transition: transform .3s ease-in-out;
+    }
+    .theme-switch input[type="checkbox"]:checked ~ .theme-switch-track { background-color: var(--cta); }
+    .theme-switch input[type="checkbox"]:checked ~ .theme-switch-track .theme-switch-handle { transform: translateX(30px); }
+    .theme-switch-glyph { grid-area: 1 / 1; width: 13px; height: 13px; transition: opacity .3s ease-in-out, transform .3s ease-in-out; }
+    .theme-switch-glyph svg { display: block; width: 100%; height: 100%; }
+    .theme-switch-glyph.sun { color: #b45309; opacity: 1; transform: none; }
+    .theme-switch-glyph.moon { color: #ffffff; opacity: 0; transform: rotate(-40deg) scale(.6); }
+    .theme-switch input[type="checkbox"]:checked ~ .theme-switch-track .theme-switch-glyph.sun { opacity: 0; transform: rotate(40deg) scale(.6); }
+    .theme-switch input[type="checkbox"]:checked ~ .theme-switch-track .theme-switch-glyph.moon { opacity: 1; transform: none; }
+    .theme-switch input[type="checkbox"]:focus-visible ~ .theme-switch-track { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* ---------- Buttons (Liquid Glass) ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+      padding: .75rem 1.4rem; border-radius: 999px; border: 1px solid transparent;
+      font-family: var(--font); font-size: .98rem; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn-liquid { position: relative; isolation: isolate; background: transparent; color: var(--accent); transition: transform .3s ease, color .2s ease, background-color .2s ease; }
+    .btn-liquid::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+      pointer-events: none; box-shadow: var(--liquid-shadow);
+    }
+    .btn-liquid::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+      overflow: hidden; pointer-events: none;
+      -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
+      backdrop-filter: url("#container-glass");
+    }
+    .btn-liquid > span { position: relative; z-index: 1; }
+    .btn-liquid:hover { transform: scale(1.05); }
+    .btn-primary.btn-liquid { background: var(--cta); color: #fff; }
+    .btn-primary.btn-liquid:hover { background: color-mix(in srgb, var(--cta) 88%, black); }
+    .btn-sm { padding: .5rem 1rem; font-size: .9rem; }
+
+    /* ---------- Hero ---------- */
+    .hero { padding-top: clamp(var(--space-7), 10vw, 7rem); text-align: center; }
+    .hero h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; max-width: 18ch; margin: var(--space-3) auto 0; }
+    .hero h1 .blue { color: var(--accent); }
+    .hero-lead { color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); max-width: 56ch; margin: var(--space-4) auto 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-5); }
+
+    /* ---------- Demo stage: plain site -> Liquid Glass ---------- */
+    .stage { max-width: 880px; margin: var(--space-6) auto 0; }
+
+    .mock-browser {
+      background: #ffffff; color: #111111;
+      border: 2px solid #767676; border-radius: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      overflow: hidden;
+      transition: background-color .9s cubic-bezier(.22,1,.36,1), border-color .9s cubic-bezier(.22,1,.36,1),
+                  border-radius .9s cubic-bezier(.22,1,.36,1), box-shadow .9s cubic-bezier(.22,1,.36,1),
+                  color .9s cubic-bezier(.22,1,.36,1), font-family .9s cubic-bezier(.22,1,.36,1);
+    }
+    .stage.is-glass .mock-browser {
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      color: var(--text); border: 1px solid transparent; border-radius: var(--radius);
+      box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+      backdrop-filter: url("#container-glass");
+      font-family: var(--font);
+    }
+    .mock-bar {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: .5rem .75rem; background: #e8e8e8; border-bottom: 1px solid #b5b5b5;
+      font-family: system-ui, sans-serif; font-size: .78rem; color: #333;
+      transition: background-color .9s ease, border-color .9s ease, color .9s ease;
+    }
+    .stage.is-glass .mock-bar { background: transparent; border-bottom-color: transparent; color: var(--muted); }
+    .mock-dot { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; flex: none; }
+    .mock-dot:nth-child(2) { background: #e3b341; }
+    .mock-dot:nth-child(3) { background: #27ae60; }
+    .mock-url { background: #fff; border: 1px solid #b5b5b5; border-radius: 4px; padding: .1rem .6rem; transition: all .9s ease; }
+    .stage.is-glass .mock-url { background: color-mix(in srgb, var(--surface-2) 72%, transparent); border: 1px solid transparent; border-radius: 999px; box-shadow: var(--liquid-shadow); }
+
+    .mock-site { display: grid; gap: 1rem; padding: 1.4rem 1.4rem .4rem; }
+    .mock-nav { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; }
+    .mock-logo { font-weight: 700; }
+    .mock-links { display: flex; gap: 1rem; color: #0645ad; text-decoration: underline; }
+    .stage.is-glass .mock-links { color: var(--muted); text-decoration: none; }
+    .mock-title { font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: 0; transition: letter-spacing .9s ease; }
+    .stage.is-glass .mock-title { letter-spacing: -.03em; font-weight: 800; }
+    .mock-text { font-size: .95rem; max-width: 52ch; }
+    .mock-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .mock-btn {
+      font: inherit; font-size: .9rem; padding: .45rem 1rem; cursor: pointer;
+      background: #efefef; color: #111; border: 2px outset #e3e3e3; border-radius: 0;
+      transition: all .9s cubic-bezier(.22,1,.36,1);
+    }
+    .stage.is-glass .mock-btn {
+      background: color-mix(in srgb, var(--surface-2) 72%, transparent); color: var(--text);
+      border: 1px solid transparent; border-radius: 999px; box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(6px) saturate(1.5); backdrop-filter: blur(6px) saturate(1.5);
+      padding: .65rem 1.3rem; font-weight: 600;
+    }
+    .stage.is-glass .mock-btn.primary { background: var(--cta); color: #fff; }
+    .mock-cards { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .mock-card {
+      background: #fff; border: 1px solid #999; border-radius: 0; padding: .8rem; font-size: .88rem;
+      transition: all .9s cubic-bezier(.22,1,.36,1);
+    }
+    .mock-card strong { display: block; margin-bottom: .25rem; }
+    .stage.is-glass .mock-card {
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      border: 1px solid transparent; border-radius: var(--radius-sm);
+      box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+      backdrop-filter: url("#container-glass");
+    }
+
+    /* Chatbox where the command is typed */
+    .chatbox {
+      margin: 1rem 1.4rem 1.4rem; padding: .85rem 1rem;
+      background: #171717; color: #f4f4ef; border-radius: 12px; text-align: left;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      box-shadow: var(--liquid-shadow);
+    }
+    .chat-label { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: #8a8a84; margin-bottom: .35rem; }
+    .chat-line { font-size: 1.05rem; min-height: 1.6em; }
+    .chat-prefix { color: #6aa6ff; margin-right: .4rem; }
+    .caret {
+      display: inline-block; width: 9px; height: 1.15em; margin-left: 2px;
+      background: #6aa6ff; vertical-align: text-bottom;
+      animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .chat-status { font-size: .85rem; color: #a6a69d; min-height: 1.3em; margin-top: .3rem; }
+    .chat-status.done { color: #6aa6ff; }
+
+    .stage-caption-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+    .stage-caption { color: var(--muted); font-weight: 600; }
+    .stage-caption strong { color: var(--accent); }
+
+    /* ---------- Cards / steps / install ---------- */
+    .card {
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      border: 1px solid transparent; border-radius: var(--radius);
+      box-shadow: var(--liquid-shadow);
+      -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+      backdrop-filter: url("#container-glass");
+      padding: var(--space-4);
+      transition: background-color .3s ease, box-shadow .3s ease;
+    }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-4); }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 2rem; height: 2rem; border-radius: 999px;
+      background: var(--cta); color: #fff; font-weight: 800; font-size: .95rem; margin-bottom: var(--space-2);
+    }
+    .card h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+    .card p { color: var(--muted); margin-top: var(--space-1); font-size: .95rem; }
+    .card code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; color: var(--accent); }
+
+    .install-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: var(--space-3); margin-top: var(--space-4); }
+    .code-block {
+      margin-top: var(--space-3); padding: var(--space-3);
+      background: #171717; color: #f4f4ef; border-radius: var(--radius-sm);
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92rem;
+      white-space: pre-wrap; word-break: break-word; position: relative;
+      box-shadow: var(--liquid-shadow);
+    }
+    .code-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
+    .code-row code { font-family: ui-monospace, Consolas, monospace; font-size: .95rem; color: var(--text); }
+    .install-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+    .fineprint { color: var(--muted); font-size: .88rem; margin-top: var(--space-2); }
+
+    .included { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-4); }
+    .included li { list-style: none; }
+    .included ul { margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+    .included li::before { content: "✓"; color: var(--accent); font-weight: 800; margin-right: .5rem; }
+    .included p { margin-top: var(--space-1); }
+
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.in-view { opacity: 1; transform: none; }
+
+    .site-footer { border-top: 1px solid var(--border); padding-block: var(--space-4); color: var(--muted); font-size: .92rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+
+    @media (max-width: 880px) {
+      .steps, .install-grid, .included { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .site-nav a { display: none; }
+      .mock-cards { grid-template-columns: 1fr; }
+      .chat-line { font-size: .95rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .btn-liquid:hover { transform: none; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#">LiquidGlass<span>.</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#demo">Demo</a>
+        <a href="#install">Install</a>
+        <a href="#included">What's inside</a>
+        <label class="theme-switch">
+          <input type="checkbox" id="theme-toggle" aria-label="Switch to dark mode" />
+          <span class="theme-switch-track"><span class="theme-switch-handle"><span class="theme-switch-glyph sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="theme-switch-glyph moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span></span></span>
+        </label>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <p class="eyebrow">OpenCode plugin · V2</p>
+      <h1>Type <span class="blue">/liquidglass</span>. Watch your site turn to glass.</h1>
+      <p class="hero-lead">
+        One command restyles any website with the full Liquid Glass UI — glass
+        buttons and boxes, blue primary actions, light/dark themes, custom
+        dropdowns and calendar — while your content and functionality stay untouched.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-liquid" href="data:application/zip;base64,UEsDBBQAAAAIAAxfmF2pHNhOewMAAFwGAAAXAAAAY29tbWFuZHNcbGlxdWlkZ2xhc3MubWSNVMuOGzcQvM9XNGAD0SJ6+OSDgBwW9mYjZJ2DvN6zKLJnxIhDMnxInr9PNSVr1znlImhm2F3VVdVcLBad4ayTjcUGv6b7GN1E5cD0ZP+p1tCjUznTtw3hmB085SkXHmn2xGbgRLlMju+oBFKUbWEKiaIauFugc/d/u5Wwpvf328dvXx7+ev7adb/blAu5oEwr3rlWPUjxjvLROkdnWw7t4+WxhOBIeUN9cC6cyRbi70oXNy27blsd53W3oI3PkXVpdUWlgQvFFP7Gq18yzttcrB+oT2rkc0hH6huP2Ul5YCj64/nL05y2jL7zjuhZWXe23szppfKcuOjlXeOgjIoXkNt8ILSkz4F8KDTaISlIdcPJaAbdlEEp7at1BrpypOrBO7dGNUNslY95iTG23GRvH6Bl8G5aYxDGmRO/maN6La4qZ8s0Jx18YV/mlEItnGUCHSI+XGRLI8ZlQHuwyqvN57wyqig6hABU+nRQfmAaVTrW2CDpfODUSKDTz34mhl/gIzbMdM0ljGRSiCacfQYT5dgbleZSPEIlmKkPTTu0qtGIOnziNKFTDxCvWTQcFY6JAK+56ivMv6CuwYphcYFSfZBBc1QaQqx0cKEmdDiywDs7HAqGS0egNQZ4uVssdFE72rvKNHv34cPHj31/R3aMIRXlC3wpJUj5T1GWLchX4nuljzIlePw43bSFRfvwXUCuUrQg3wShX2+CkPWYREmz0MOIYuFnDLHG12IsKyK+F/Uufd5qSLNcPf12GVEcHkOQZxn2bk4Hawx7+vrySLt3kgdlPafFdbF660Q767Wrhg3GgOyRLwstsv/JCKXSGqG0eyupWtPJ4j+y2AfwowS5QfV+u7kXFa6UBQmkW+SOPO2DSkh4jSItzVRK4ZxXD2Lc6iFr8NzF5nteJDZVs1mMQYK8QxzaArMROi+cbD/RnhFeELDe5gPw2yqcLJ9XCVpISFBVXWleIPjlPwEIw+CwvupmSIsltRBGq4+cLiui0Nci/9PVXAjVDu6FPqclem25jXQ+KPyoLMCyqOZS76ci/GgKFbWyi205kWTcYTHKUN0Gtofb3QTdWx8Z2mI70WQfTkL2tgCvN4w83W6zboS1rcEKOOCsA5Ls8X9JwChtdW0WsNt90eAmxuLoxDI9rvQR/LoMPuWaA9xEcvYNdA6vN5RWuAOY5bbr/gVQSwMEFAAAAAgAEV+YXQKYlsJgDwAAXR8AABsAAABza2lsbHNcbGlxdWlkZ2xhc3NcU0tJTEwubWSlWe2O20h2/c+nuFDDiWSLpKT+cFvaCWK7Z2YdjGcH0+3dLIIALJElidski8sipdYsFpifye8NsG+wL5I3mSfJubeKlNoz2fyIG7ZbFFl1636cc+5lGIZBpUq9pG/yP3Z5Rl8Xylr69CHItE2bvG5zUy3pbV0XR2p3mr7R2VY3oW2Phf78GcIz+bYie7StLumnH/+LtvLVumtbU9l4bZ60ndK66DTVTV6q5kgq5S1wtci3uzbOVPPIG5V8Y9rZ1pR+kawxdWYOWCZVha5wYwwLTVGs8Zs8EdpD3qa7iD5ZTYedrsTizuqGrDpaiguxV5abkrKPljameXaKWL4sTVPvclsSHzOvtlPCbQdVtZYU2bzVMQ7bGiqMeYTdj/rMNaSfal1ZHbaNSh/xGa6oC9XqKAjh7ODiZ14b+wfFp5Mg+F53Vq3h3ufu1E+8Yqsz2jRwyt/ZkS2MgvemPoaNVtmR3t/f07g1j5r9fB4SjsjUuZuc86aDn+F+7+dpMDh6guPutaW8oqTRG93oKtXWOzaUpaPU2oQqmMsuauFH2uQ4DacDm0N5G6gqI5WpuqW9QjLYuOkKrCr3w5mq2eoWx0RiHgzyIa/gATxpNvh1r6sWMcEOBzKVthF8ekHvTSM5VaV5jaWCIKSXL39TaUS4aknvdXNERjR6+fIlfahaeMlUSOlxEoZ8RzKZ0kFzBlq6ms1++vEvt7NZJIvc1yrl/Sy7gx/HIxbXdDiPotcJfUGz6Jpi/Pua/5vzX7mwwN9L/L2KrhtdRgHRd2qrKcV2Kq9gQXLIs3a3pDKvxvP5YlYjFvPZ7AWFtJBnJsmUrHYFgseTWmUZTAnXhUkfl5QWqqzHl7hxSrf7w9TvxE+lqsmoUVneWXIL21IVRX9pvqif3Onemx2ybK+pUNW2g318QpwUSyJrEeYUabSSsFiEgxCPzJXNcMlVMOw7eZnGo7dZhpD/bTSl0fe6NHvNvz2YTB1Hk4g4MipNEUpsUJiuoVKrynJAOWWqrbPuQYCATeIU3qsm58Kw1FUZ+2/ZGNMmNBbomBBnVfJvmWpVKCn9xYjRZPTvyRTG1QXOnfBmQK+Uv16eQU5C1lClWvYESrJUKAWkFn2nG5tbGLkzeaqRfRwGeF8V961p4C74OtMb1RWS7UktRWHD832SiB4aHC5nNyFNLq073IeyNk0LVOnxkRQ8p5/gT4FInBr+X5t25wFxyamXtmpJF7PZzc1mIwc77FDuQBnU23j0rjtSZQ4jpF0PsLZbl3nb4yx8/4BbUfgNXIiS26mWAYMkgoK+a6DItjHwsWXwlECLp9jlYejCBhtulGIb2Eh5rjSZlqpyx/t2cGht6q6WKFacIlRohauq/zr5ldUFsvyfEiRB1cGhQMuwzhnLYNOAQlR15Rrck1d1B5vrvEIRWcFm1QfBEVNGA2ANPICVNh0qwDEXQKnRfwTyMJ46ZEK6pzre5ZmcuCTAoTj+OQvtOSFcOa51YQ40fnZIWFtVBvHTWNHZMnEA9SDwS2MXXwd7APtv2LES2PV2ebF5jZ/rFQFhumYDe3Bpszn7HC6WF8iwjV7zRQ768mL+Gj+XK9BL2eE4y4ubDX5u+QYXZTxypa8yzVd89HwC8RVOqP4j1gCCGtTGxfz6dnaZ8Q2eXpYX6eJqPkuT4A7RHkye85/ZM5Pna/y8+czqxRV+FierN1ebK705s1rdqJs32bnVC42f9bnVLuU+s5rGXZXuAF/w9fkJrlSmb2fPTrBZv1lc4gSBI1+mT4TE7lB4Ga2PQyG+/faOvFiRzEc5cYpPlgFO7ckOT4EmE8keBklOjTVyoXT8/Hfp0aWEM6LRoCwdBO94P8Gw3gqx64SzbC21oNC2ZNwcj/gbX8cjmBYkSYLFg1P9LsnhUJk/jVGlttmup4yi4yEyE3q9eAEFwPhUY7eqhQu9/2lePwEWC2iVs+/7r0NHJUu/nvsU2nKyorM/8UuhHyGMgmldmMnSyxjLPHkf9ms8cyyH8qDXj3kb8oFYlYTQES0bBnRsxnOsO4Fn2q4BXozBuWz6/+PWrinGo4uBnl24RnIeHOP+t19TBioAZKP+RcQ24P6NYphJH/lE8D/rjg9VWnQORQhwkgF/+OHk86UTcjsDM0EtNX6pWR+MgdqPXe24htcYEklIcAchhFuR4pwFgPPkFw8SRdEkYZhjQMZCtquZbZDmnAioD1o35mCZAjiBVXFghZxpaAqfc3JAD3ewtLEt4/q9yAjgNe+O2qnzokCV1I3ZAvAsiQa1E+f4UDRWbx+NbxAGwLhhEmUjYeHJpQQigrADYeU/aKHIBz58XoauBF2x1tpA30F571lJ4RiDGIZIhGgs1JHPhA8Act7n83rl/Vv3lBKHunR2FfnOVR5H8Z0C9SXRuq2SJfEpafzmzRs5QMJSD0ILOu8K/yW9dKSb2WwKgn9zK3ovdI/7/SFTRB/BVfCT6HtX5/BVUhunDpaNLoROVgid4V9xzf2mhezPCpHWW3rViyjG1BUE0XKtUWqaVel2gDjnFDw9Tv6vosNZ8goKLkdsXUlPZFm1QWbxqn0wsZqsijV/AOJm+mkZzhNfFi1zbvK/1FOCFQ+Nqp2uUGBRL6t+hYNVEAFCvL/kkn6jORTVr5EASPVEVDkqenaNZOJrdDmblZbVtpOdQNQjJeI39uLvE9rJbUPerDnQLhQsAqUBORjKTPWPyBOO6ymUXlOdh3XpCrAHXOdUsBNOKeArDJ6s3K5eYrEQ2Oeql6O/AM+8AN3evmCHYvVJcqq9vEJL2qtuFhTRNkIq9yrb5SqWU6AuKFdU+YS4nep5hCPnOlBfK0q+y4FDh4p8ixFzUxRyJa5IN41poJIr7jX7bVGpLVaSAheXsf6EB+WYbOx7UCpnEVTxo9a102HMk1i9nza4cmPi/WfX66oiDyUZxru2hWSM48UcuJPpffzsjhilX6NXAAQ9I9fQlxRjmkfPU03EpzzuT+6hbq8qOE0RFGG+Z7nZSqvJ1h8YrNQaJQiVArTaWxRdIsz9lcCt53LH3rGnt5hEpAqQvOcr0yEYDJaq0gya7p7YqV98ZvULQt2eyQJszTnMJeHAzPN2wlEDdXsAjh3sLs/uCBf9PZNISIn3cqFQVQ8bDvs4bslyYyB0OVFZATupPYjsJW+u6lor1BEkHkd7k+sCqPaKPdwz9cuQn/BRoD9Rf/3s0YpbvD8LmCHVKBEncOuAbg1HRoqPEk4aVaKguACxi+/xH87mFDTmQopd5xcEN7P//uvlbJhhLNDfej9CGGaFph4AuJO/lIZYXEaQBMhm11cl0nYFkqnS0Qh9Rq4P7RfKU8aJHQIpqfP+0/fff/ntgzQ/3OHYrsLGx3oXjJW4MLlYX11fzt4kE5S8zRn3UZxiNyJujL+dxtLHPbtJbOBMRjNj7Qa8D29bx4aNaYFmscCfwz1pLOn9TqePQHmxnScX7TH0ImQs3VeQgHLR6xwlErDKwa0Lf+h3T8C7cFTWKECCcXM08deKuprbMy6OIOF+PBQIB7uN7l1gELtTaMQvI9+ap2ybzqRjlBUlnopni8EGGp6RZSWFwi2b4QcYdDxlpwU6wihwuNLDypI+5axRdJQbxpEvmx909a8/BAN+dMPXsf8uPmj1GEK3IZDh4hZ8/vHDg4ggqz8TW3605Pq/Yf5I/yAdKvkOFcV1579a9jzSNvl2GOllbkSofEK69nUsHSDiCafsG3GxYkB1cbUOLg3algmTfI8/bgXGCQciK3LggT2MjGoRdocTQzrHkldTz3o5TzDnVy8G3QAYh4REs6y/YMcjc2K3klSoizDaJ8QPgZvSW3DB4VMd3zFXvKIveZIW84RMe0um9KVNEStj0Txx985RCw2wh2HFX5eDcYIxFrhrkhAG/zRIYp6t9MjMXmI2w1o+j33/b7ipKG2cfIX/7hSf1xGNaR6x9qqXvPJo0kdvCZEIJhg+QozhQt/jax4uSrMiglaVJRAjjVWHdHMtO2Pp3Sn6PVr3AR+zTarlgEiOvBrGFwIcHEx54Gyu4SIpCfjR4MIxFLFN2ybPGCEqHkPkbeFYoGcHVhs81WpAjTJr9U0jcI1nbFBqPsJOFjcyxR6S5YtnKcJx8qM5nN20A81PwZCId/ioj8SLVmqfb5X7xgcj+T3+hB8/hnd3CZaR2ER05yCGnDd4plVCtYOeFld0p1P0hIsbQEaiq/Drd4kQ1He+g4h5aNPTWV8xfAS5Nu2PhV6ncOV53496gsBXKiCyFBm0fKaX/QLtDtzGHjiJr7Ljosvo+vrFxOnPIPFN8OUv9sBnM7IQGV4vh8mseVrR8wZZugZUkze810jTc94cxlWeOv90jtF/hqcemeWlIty4KZDAcNoBIQttuSs5LeLmyjxHFX4+fSFHTiTBv8oBdeYpCnrwcvJDJn4QCLc4t8xbgQ/i5o9GpryuLSt13FdQ7Pm4HUaciNssWvz041+YkUhDXkd9Y+WG6PLG4egV9h+6sub4/0ZQRxX09f3b75gNkVyqcO8vPF+gJv+A/EXDdF8XectzTLTDjZGeGN5n3QjKgLCzreJyRLZsZGqZgdy4YY1Y1tpIVk24GF3yPPRwrftRNspKK3h8nBjRO03HNJRg3aZdjlo0sxDnI5e5b13vjOSt8fxpBgyi6lKdhaV4Do0CB/HcTzFkZ6mcnlZSzg6kxUle87xF1lhwco4DH0kYlHE6CH7rdcLPmLvPs66VPuE0lF99BuexMHcc9KgQp13D2c04WrcyJzhWKSesR0du5eAuu8INx7WBrnUNfq3anbwTCIakOL2ik+xYuf5AFlBWisAJsk5sdWU+1psNBwDZfSov+uk//4O8pHU6R4Yk6H0ZMPE53xxJJohuC9uyk2ush6JYBRAO/DaBd97roxvy+RcOqmD2ca8r1N7kGffkzum/A4VsCnMIgnkE5ezievZmyiciLMZ5jvJ6C8A7vK+aAvAQI94XIqJvRqTx181etBNnKNQny6Je+SiO8Mq9Fpv64ijzLU+sqKuUhXKKgoXY03If6N7ncX3/bCTpSaafL/H06dVpJB4FlxGaYzcIf/ZqNnYdyWn0fd6KrPoZeQ9BOJJLnZipLvbT+b5lAP8efJPvdF5rtkCq06sj9642uIrod3nT31S79y0iwF75vAt93tG/3K8cxTOtEL+2tvGHO9szfhRcR6ARvc/1wTXAfsTlX/RgQRampzecIkPiXrf0KSuhArnHjnrBebFw47QXdx6++xqQZGOHithwAzvbFYDN/wFQSwMEFAAAAAgAFl+YXQ/JODEXDQAAcTAAAC4AAABza2lsbHNcbGlxdWlkZ2xhc3NccmVmZXJlbmNlc1xsaXF1aWQtZ2xhc3MuY3Nz7RrtbuO48X+egvXiAHtr2fJnHHmzOOxeb3HoXQts9oorFvuDkiibjSzpSCmxN9iiD9En7JN0hqRkfdrJNm1RoDbiSNRwOJzvGWr88oK8JD/yXzPuk3chlZL8/AP5x9/+TgQLmGCRx8jbmxvS/5H5GyaITA8hG+CcmzgTHpMOXhPLoHiTpWkcOeRbn0m+iWjILR4NyTZNE+mMx9OJTEc+uxtXno+9eJfEEYtSOQ4VGmuDlFiuwmYW+LBlO0bkPU+9rUO+F/GO/MzvmJBsxGPiHsjvxGcW/fIZQPPlsuL52Dwc3zN6awU09OLImq4UakJ++uED0O+xSLIheRsnB8E325T0vUGBtK8uyO8FlRH/lSMHcPJ7BuQK5pMdFbdZQmLkVwJ8SuiGkf6W+z7MuvnTO+JS79YXcUICHqZMDBTfXsm7Dbnnfrq97tk9smW4rrpUfL7uJbHkKQeOUlfGYZayHqGCU0sjvu6lImO913obr3wWSHMNd3odwv3rHmw2pTxiQvO1R/awxjc9ctD/DAETG29yGvSdF4exABEBpiQOKZJiacTyuiffv3vTKxbEJdmHTLhZqLQmPSSwgUBQL6XhH2IugXaXSva9AJ4BBC4+shcEf3okynZ/BMA7BngnsH3GfHUhmMxCICctEPfG1SXf0UxKTqM3YQa7jSqgwEb/O3bHFeHXvekRnwvQIDdNVw3jd1wmIfVA3aL0J5oopFrb3wmabLnXg6FpDQeRHkWJXYLw9m+3NIpYeMNC5qWxuO69B2Y3Bt8cyfHNkv7Z3R0ha5ubH7EFHCwLZ9SxvUVDA41iCtURTO+ndB+DDlNFZAwmVELzaqzFn+vcuFC6V2NQ5tfGLsrGamxDK3xIXRYSD9UQJIVQloYqtJhHSZYa7fG2zLt1431PqbEGT+PNJsztQKED6eiF0pj4sBbZxf7RKmRCo7YFrRRU87b3uhsA5OWH7Kjh3ZCb8JBsicyi3mv4IcAI4AYAP3rqLo5hLv42Jpub0tirsdo2Xo8vLsYviVV8yIf4FtxYeQRgHBHHKXm4IMaepYcUOCREU1/DsGUF4CIc0vsBLb03JPIgU7azMj4kFk2SEMhVI0PSu2GbmEGQQCgaSUsywQONBCj0mDVxwKYXgu3WxdAUhy6rYzOHTHCgNHMOQ7WZC4dMKwNLh8wqA5cOmetJCpOgPs8kzLKT/bq4t+QOcE9hSAG5G4e8CC7hu1CIMhEAKhxTn9IYkv4CImHAXD01ZXtg1IvJJXxnCLgDr+zDyDKA7wpH3Fj4TOC8OZv7TM+jHsQXnGnby6VeAvxd6R7kyME6RUqjlOjIB9tge/CfBDwNRCY3TkHHUXQSpYpYeQSxEwmfLFb2zEesbJ9gIIMxbzqf2J5e3sRVuaV+fA/SgO8y2ROxcWnfHuJ3ZM8GQxgGJjUfreARB6wpmcEj/Bst4Mea1QCvCjj1yOqGXC0K0Ak8yv8sBV0GXB5RKoDHQObbq+9jMq2A4Fan9a0uFRdspS36yXSxGOZ/o8lisL74cvHRpym1lDDAJ4PT6X1qMTB8UNK4CX7sqsZNXPhe1TVuOofvtKJxwTyYs6CscXRJl1d+ReOmDL5uTeOWlOYappQOAgc9yFzzGqo0pz5b2VVVCtyr6axblVbPoUpHeVYYbp/QqY4p53WrAv4IDeuAb+hZVVVOaFt1i02dyxVWa1vNyd94Ig5Dl4LEZch3RGV1JOFhOCRRDJFRxPe5C6mFgm26C8kDJCsGg6WSPwfcCo/WpWGlxw65o6JvFG5AIGBG4HOhKEjX5MuF41j3zL3lqVVMA8wG30S5X51M5netU3QYhomYIG9EnEWg2udXAtPLdq4yuePEnGpthDu+73OIp8DPYXUji8U3w/Iag3UNTcgTB1J43+fRBowLaM8tDJUPMnEolio06sdF8Lm6usJQc4JyZ4uJVWXbVZ5r6x2sz9DVvoSWPWDX2eLBAbWI2DoXjn2UjI0oRliYgDFHFqS8WQvCIRmBv2MWZCAsPCn3lRZ0TWF1YQkEQ01FhS+HBDQUfhU+iUYCOZ8c1HR1ZKpAmFaV8wkJGyc6IJfTNhkbKU5apVgAFHLUOPWdQbAvHJ9+WPGGCibnTl7xmYLJwSgu+mgKA8icoEoBjvYh3ym07+uBMxH2ey/qZZ6CVRvUNWRD18hoJgmjUuUWauPN4Xy/xSCqtZEMehwQPcha7ihcelueyLEyaKl3YMVReDjWvirUPEWO1vSrJNlhj88hv+UTxNcG27CNN61+euSmkdL6woJ5FIJsrSBkYGEUUvfIgkJuB7tDR8HEmvwlkykPDhbqgYr8+YMNTfLtmhRdEW0ciUN0ag6591xl1q3MO287WEJYAd3x8JCvhkPgwtQTyT9DJjG6Wqk11NC9cUJL21aqComO5TMvFlTrq3ZaXiYk+sUkVn0IpX/AHSM50L+iSQIFMPYo7mASl6Zd4ZhLtu6OMO2Ot2w56jqIxa5kG8ZWpoWtNKzLPFIu9kix47gMUDGTLxpZ9Xrr0kbyds9a5w/KT3+GFM1ne3VdExGPtlCFKSkYLlnsDvtpOQ/P632NRBpg8+hrKbQmp0jEyBeESIpuY63biT5riqsnmOIjYTsdaVXnXhNVz7erXsGFSV3wecwvtMnRXSOgxwaCcuhE8B0Vh6qSl5VXSxAy+UGhuy9U2dqJoCXdOOF8ETNZrcDtuiHAD1oi+vdoCwFnoS9Vm5ORSG0fG3ku9okTHgEDmzFdzdEB34nitP9Rd3q0JvQ+DTDVyLORVPDNhhXZh7lVWvkoZ6P6C1XrRh8zWB+zVPub9X8itTiVWFhy9z+aW9QDyOjKtGEqSUclszjhLc8mHedUxwliL5Oo5KUlG249zlIMpLlnrOI1KLUSY0lPrF38GVtgjMKesGJHDVIzIAq3D59EecyegRAgEg3F5OvDx81ThlWeh1SaZ2WK9P7AEWx4ZBL9mhF/ZwyN9AVTTWWZW7FUTWpwb0mWNEw4t8+iKuDerXIubd6wXF2csOcizXlKfqOTGZel9wyjSCPNmQ6KtEIhdEjIgrQ9o6gTiX3YOqF4WnOscJVzKSpcndWE6PdN2tKsoFu5YbB2ZBvlFKI+86NqgbM9hCIfj0vUYdCnMj4dY0ScKgtf2T7bDJoFX6W6U9JoC/NpDNyFaOX10WuS3xLVdAV0yFOlX0KzgmZpXIqCS/v/HvarPSyNIJJrSRQiA6aNJquSX6wIE0QvitK+ZPxHXz3THfaQS4iTeMx4dBV7q9DnpQLKUzXrkMu1vt5H7X4/VZQoH2x2IL5cfHvLDoGg2MQub+mBBHik+0BiMF2eHhTRJSVWl5jH/7lvzYGvgArPe0rwkwq8Wa5Cb5wgK9FRFcxY6MB12Vb4mKOIurdoiSC1FXS2Vc5kzHgRoB5jDSZikcm8bgwtS444nsSg02ZPyBbr8QDYS4w3b4QETFQjn4quoFDyILmL3PGoP7PBCobkyr4D+zoyvuymZ2ZHiGHLqF/WmmcOB8YiLDeGwLlrPgYyYJ9WytOQoUqWq9RL2y4AInr3bNW5Yda0Ek+mJpP6ylr8mXosZ9xla2rdMJfTdbTyYIaljymQcu6fjcUGFnTh1qcHCdaIt3hZ1q+N4JCx4S/Qv0vQwWDemO3w8A1MgNG0fzkkk0AMjEZNdYezgjwvB8upRi7e1jyg3BG57OiIlLzUVHmpo/rBml+fNeUPqEzAXViq2YLesxRimx2GXPE6WiiPb/9MO2uytqzMbPZp5etpx2lQosNMY8XIiqIfz2tsPIwGA6vVD1UUT/e5anagDuTr8muICoct8LqF31JJWJfTKnbTJUQT0Dr7YHWFM/D63YC8gdOiqO2FVsMRlOk8mnq96QdkMYHOtCVAVd8BM69/ld79GlbfZBNM5Tf1UFV+/6Kjaqn7dTeMvdvCVS8rh1szdVdJ/Vt2Xlm0XOAV77h8qtDS1l8rpXPlLOnccvkR26nE3i7l8eXmSOkI75lbJc2Y9q8m5//JfuAjD1Ygs8U6v6vDWReUfuPotKTmyCwtK3WZpw/Tsk5OzasutTinMrp6gGi0Y58s5dUjpLxAZfrvH7+QM+lILrC6aDpM1lGX4P7/SlpNrvN4V4eGZ1mkXYVaa6df+uismgubt9AedCIEMqRg8GSMJVXuDGaV83x1V+ak8Ud1Pg67WVwcoNRNpZ02ne8V+lx1yC2uqh3NCF/PeyhCsjtfzOyr9bkasvjgSScguNZvzpG+hy+AYqpRDytmNfVC30M1A+iob02TxpqrJo1Je0dLVefCsgrTtX69sXvZ51CgMp9O09pC6r+LHMPI03J63OKqBrfuuOQu2EmX3RY1/rQosdr7yFYcBCo+z1rffHjP/MzD98Nj1XqoZiLf7pjPKekn6l17aQkNbGlgzEfwfqDiQeXFHShyt/SOo1LlXRlCXg7Jy/xsUV2aM7yKnSKryG+KFw31zMZBkSmWOkqynN2EnOwjlptX+ZQvF/8EUEsDBBQAAAAIAJ1imF3C4IS0ogQAANsLAAALAAAAaW5zdGFsbC5wczGtVl1P60YQffevGJk8EAk7un1EBYlC+GghiWIovS1V5diTZMt61+yuCem9VP0R/YX9JZ1dbxIngQip5SEi8c6ZmTPnzPrbvSBOPvf6g+QqCQD6AqNMFkUqcmBCm5RzGEsFZopwzZ4qlsMFT7WGfoniVOYIJa8mTMD+PRO5nOl2HARx96eTm8F1l/DiB48Sl/oTfWeqgKkxpT7sdFQ6iyfMTKtRpVFlUhgUJqbsnc/9u2F0l3SHvZObbkdSqoxSRdwVMLH5O0XKRKeBDV+B4UtAKU5lyVCD70J3GlFxkYPtTD8yzteedKhbIyn6zw5VIMZsskzbAS2heRZmUj1qCgB8RjWHUsnfMTMxRQ8rAWMlC8sdI3IsbZX4g5Ul5sQjz1EdANGpsJAG+Rz++etvYGN3jsssJbIZp+JThYQmpKGgSuQHwAwQu4LLNNfQqCWq6Y8pBZ3RyMfxajQ/fgNS8Hkc7B0HZarSYv8XbRQTk19bP7PyTnE4gjBsB0Grq5RUJ5lhUgwUjlFR62ifJkaWYRDswfHxMQzuvru+Si6h3zvtHkI6NqigKm1NhEk9MO17BCMhhbIacZbBBTOX1YhaLiWItMDco4VvzTU8sAd5StnXRAAj5HIGM5ILzGWlPKqHsvqx0DHcTlMDVIcl1PYOmBN1AjF3A1D045bAdRy0znCcVtysaPn/RPr2tMKAxr4f2RH7YbThC6zmslHRaxCMK+EGBEPUkj9jlBAPGQ4lQXwhtbRqAVHoIEkyxUpjH1nPUSL/MLJt79+iNtEgJSr3v5dM1P/6E+HCNw/rvgnb7bZLAzQgUynhA+iXV5vcFCWlbsCheD687d4MINwmIPLMh766VUEWxxIxJINQi1cGixo7GmJWKY0QnUvq2iXt4aw+4T5v5yXCGVNkRUmu9OdWsLQh+pWJehW3RbesY9YKtkfeqLUeFsC9YgajS6kNhGfeilb2a1vRL0O3AhazjOPYxl+JZ/mI0T2OhvhUUcMQ3Sm2PBVRbefkfVcYHe++lDSF6ERlU/a8bMMWHZ1RMBOpM+vmEF0T+GJUmhmkoXkabMNZkbsER3CBJjqdMp478naHr2hn3Po93JAFfHWauJ/Szoj6I7sIrY5/i5eTiHvkTIjwaaWtEF5pGglyOrEIogSKSPnkJVE7w9dsFWGmihbARvrFlndrc7Uv7W4mquLQyWShVw/WqGxAe5bcfE6SsEUG5LKWVpmz1NEbPgssRqKydeEsIt61DoHaC+f9wPo+aoY11kPTHXV6Ggttsq2HiyTeqJ6wgZeku1eWDMW7r6ptGzRvL7fY9dSFuLXu7lQ0GyubghoXNJnA0ltfrus8XPbpdOjv3YfFJg2Dj/u7qWGfYSW2dtP5/w1ze1APy+tyI1FA7yFzv8C8anZVubVuF85dwTTDl4IKkx+urq/riA9W3Ij4YI5Vjx4oquvMtP542t0gvpKguWbDtW9vLVqvL8wPQ4eAE2XVfSo5yfRCIYo1CFgU+PAO7dD4i47X3vrCd5B2ENxAylGziQA915ZlFxPu6LVHzjVWm2vvndTw8t1uX+CMPKe1fSNwb5T2Qlq+9bbJbv8CUEsDBBQAAAAIAKNimF2bx8SH1AMAAFYJAAAKAAAAaW5zdGFsbC5zaK1W227bRhB951dMmMCxCpOs/WijAlrFtYWqliHZBdqiEFbcobT1cpfZXVpW4hT9iH5hv6SzJHWhpDh5qB9oYjmXM2fOzOr1q6S0JpkKlaB6hCmz8+A1DBVGqc5zpjgIZR2TEjJtwM0RBuJ9KThcSWYtDAtUPc0RClnOhILjnKXDcTIQqnzqxBQJqpCrIHEVHSAtjYQos+MBzJ0r7HmSGLaIZ8LNy2lp0aRaOVQuJhDJr8P7UXQ/vhzdfP/zZaIpY0oZI1nhmHkYSc4I/yYHPDeFULKeLgRaaKqxyZZbnHPwFdoHIWXrS0KAnSbvvxKCoDIxW+dNwGrYtoWFNg+WHAAf0SyhMPpPTJ0vflQqyIzOffmCSPL0leqDKArkxKfkaE6AaDWYa4dyCf/+/Q+IrLKTOmVEupAEnhmkaEo7cioVPwHhgOuFkppxC1tYoroNMaUgG4syizct+uUMtJLLOLDoIMJSQyEKzJiQAUXvdrtwe//DoD++huFN7/IcWObQQFn4LELNCJWwDWpwGhgU5VSKFK6Euy6nVEShQbEceRMtPNSq8MQbSpYitPoKU5R6AQtSACx1aZqoTSgvCR86hrs5c0A4PEW+GkBOZChEXlFq6HBPujYOfuvfTu5Hg+/CNx9Pz6P/T3OHuf8UBr3hzY/9K8p3PaQAuyIKg2DcG/Vv7ybv+iMyOk450JOLqkp6/TbshHDWTTg+Jqqk6Ts6gmLB4fkZMJ1riDsUwqDV8hEnlvhK8bgDHwPw8vmdRotibDIkn1F/CH9ceCYV+UEdeNstrI4NutJ4i0zQo5alywt6p6fHnj84zAuIeMc71FHeNer0umktjGZPVFPxpukKxHEcQvfoLGhthnD1PYTIA6N0yYZjn6uaJYje738kNM0hPjnDUoc8XKNPcz7xg+XTNa++jkyofSeICkaSfPvN5zh8S8tmjoxDpOC0YqDuwAcKtYq+5rlhZ2cHreTqTTdT7jcKlVIzcwH4RDo/vai7sBHKlmbW2QjFJxLYqDcZDYd3vrS2Urx2KpCvGqE0li/IxAuvsufb9vuLc1tRda23TcOrRbYuLn55N+6P1fa6rPYObXnvUm2daonTUmtvFHLaXAlrgdU8BkRjkD8QedRgKqke1zUB4ebowOVgMENDg4w2DNLiqwjcy7BrsRPoQNbxT/3BoB3sJasvB9yU0RxHNZrUfnX9+45BULc9bP4fGv6mK8jPV1YAX+AHqr+o27p5971fIKTy5mjFTIFdWlpZ9b0f7gC+oVvILQts3/GEen2PHitckNysFVrVt7ffdOtfGJ04DP4DUEsDBBQAAAAIAKlimF0/Wa9dagYAADgOAAAJAAAAUkVBRE1FLm1kvVddb9s2FH3Xr7hAgNVubanthj4EGLCuTddgSVPEyT6APYiWaJszRWokFcfFMOxpP2DYb9gP2y/ZuaTk2Fu67aXLQ9NI5L2H5557eHVEZ+qHTtX0hRbeU6u7pTK0sI4uWmle2Fpm2Uxs6eHDstBx5ZIXlg8fkjD1bhE56cNWS0+CvAqyaMVS0kaFFYWVpDNZL6XL+M0DT9enx4dZ510I1vgYcW5vEWWkxVY6WVPMRrzd06OsPKqsCUIZ6aYJB81Fta6dbalWPlgXlDXjCclbUYXpXHeSRuXR48fPni0W5ZhapxrhtlmfcELWSDo1QToc2YQEGCdYCc7tW1EpsyRfCS0n1ErnkQMvtFquQlELt85wukYikOiRxr/JI1C1opHvDH2alk+osZb/4m1AyGetOkBu0s6MD1HbDaPifAbrJqRM24VEjK+c1XouHB4ChajJLsiIoG4ktbbtWp9n2dERXRg5rWzT8B5eKbSmkbGEB53QxCm0FfU4y54v+OBcH9AwDQrA226ulV/RXGq7mVDnceZdFHkj3TasmJJI1MWbE2oFsNAfP//GTNCQd0iSkPf7UectqeClXkzAyRppsceRXyu8LJL0/HGWlWUZ5G3IjuhtjK5MsAi0vVNbtRIBQuG8iEiuM5H5IVMsp6Ot7Y6z0x58lOE9UhcdSgAWwbneHnOorKw6p2m68LMzWoXQ+uOicGKTL3Hobs6csAqlCTnOW3x7cX05vZ6dXL55fn5SWECsAHG61yxFA8UWPbYc7P4I1fpVmUEPjaguZsWZMt0t1OiyUrnmAyRt/RNkVfI2Jv1aGVTI01u7kW62klpPaCNAJLOGX6B7oQx0MGHaDMpqFoxr3wFIobg3Qmkx1zLnmmXZlXSNMkJPrdFbklh7w0oOaATRJJVp7t0JQY99Dcep4C1D8QwFZf87vuwD05Lw4x8uDBDEslBBsTDZ/6OHhOGyM4Y7rMy/20NZAkvERnfbSlo4uAceKLQE67sz71TbwqAWVtfstwGdRRvr1qkRjZRoSXB/fXmW33XTV08pFmzE5Td2M45Ggu7rzcCaCjbaiLX0O7eIdYTrCw0juTp4mLKI5CUV52JBDZYQQee72LAT38ONeaCGJzm9QGA0/i7GFyq87uZI11pYXoMTlvcRW+bZ05yu25hnLzLunL5CuFnK3qR8UU6o7M2H/7tP9yQjunsCrvF+L9E0mUcOustJynR58vzl+cmYj8ocRajO2sCB0HL8rOS648ZywlSrPPs4p0vZagFyywPRlMleYV9uODmLjA+Oav8rUK70nhni0rNNG0jMLW6KYgCzkXO+jnPeP3qFhqOPGPS9cNhmA9qVez4JgNu7ViEfZ5/wKaYgAsy+hyHCzh0fY/L2L15dCcModgpBXHrJN3PKm7SVLprhgoFKe12zZuPFhEXpAnyuoZ56u0tQ02ip7Xyn1N74ld9bsYvCbH0vq5Bowho4AW481uWUXqTsx1T+VOTRFJe7Bi92stpjIW9qsPfLr3Q4PCHUjHV3f6BekvuGMfvy9OyMg0UQ7XaaTvhiNvvPIZxcYKBChw2P0wCVV4wnu/aY15ITZwcuz12PPtQ4GbtSHOuYrGYLz1qDsMPl/RgYq1atZLW2XYibDpft/YxE22rFzpJk0fP/gFOjSrx3nJwRpR0ucxRHmDQ99PWBsCsQA3E1coPnGFuZKCrfWxbk+8cylkMjZeU9dJaDab0nzJ2vxBsUsB1aMDNyc+e7XnqPcTWnVyCU52az1HJPgHqLoRP88UwJb4/Z0IXZHUVl/j7ce28GKMPcmLrkNToIV31sItb2oULj7W72Bq6+70a9mQTZwCqCHCdfSLMec0UHPlmm4S4iGuqc5otobsItu4ZduQA9S5mUkgMMt2m/sxZtSK5TS6+WoHKLUzSDXIaNO0rkLWZ0MAkkCwfH5APS6EYYRBP0+ur8bALDwtfBhK4wvWzgfBMYze/jYZisreQ7MlCjlo5vIUxlBBz4NOmUxhweZOtRDnzsgCO/ltjfQvfS3WDjojMVf4MIrcK2YEkmQ4a3qAWOj1B3Xw/0iGdb6UTcwn4EGcwdRh+UGjFvFOQyl+g32Q9kOBjzg/sR7ut3eXnGTj2HYg0fV5/Hjxweuj9L1AHTFOtGT5/4kNfyZszn6i+Lg+8WbDlx76T55h2NrvF94bzMlcVHyxw9R+enV3n2J1BLAQIUABQAAAAIAAxfmF2pHNhOewMAAFwGAAAXAAAAAAAAAAAAAAAAAAAAAABjb21tYW5kc1xsaXF1aWRnbGFzcy5tZFBLAQIUABQAAAAIABFfmF0CmJbCYA8AAF0fAAAbAAAAAAAAAAAAAAAAALADAABza2lsbHNcbGlxdWlkZ2xhc3NcU0tJTEwubWRQSwECFAAUAAAACAAWX5hdD8k4MRcNAABxMAAALgAAAAAAAAAAAAAAAABJEwAAc2tpbGxzXGxpcXVpZGdsYXNzXHJlZmVyZW5jZXNcbGlxdWlkLWdsYXNzLmNzc1BLAQIUABQAAAAIAJ1imF3C4IS0ogQAANsLAAALAAAAAAAAAAAAAAAAAKwgAABpbnN0YWxsLnBzMVBLAQIUABQAAAAIAKNimF2bx8SH1AMAAFYJAAAKAAAAAAAAAAAAAAAAAHclAABpbnN0YWxsLnNoUEsBAhQAFAAAAAgAqWKYXT9Zr11qBgAAOA4AAAkAAAAAAAAAAAAAAAAAcykAAFJFQURNRS5tZFBLBQYAAAAABgAGAJIBAAAEMAAAAAA=" download="liquidglass-plugin.zip" download><span>Download plugin (.zip)</span></a>
+        <a class="btn btn-liquid" href="#demo"><span>See the animation</span></a>
+      </div>
+
+      <!-- Demo stage -->
+      <div class="stage" id="demo">
+        <div class="mock-browser" id="mock-browser">
+          <div class="mock-bar">
+            <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+            <span class="mock-url">your-website.com</span>
+          </div>
+
+          <div class="mock-site">
+            <div class="mock-nav">
+              <span class="mock-logo">your-site</span>
+              <span class="mock-links"><span>Home</span><span>About</span><span>Contact</span></span>
+            </div>
+            <h2 class="mock-title">Welcome to my website</h2>
+            <p class="mock-text">This is your existing site — same content, same framework, same functionality. Only the UI changes.</p>
+            <div class="mock-actions">
+              <button class="mock-btn primary" type="button">Buy now</button>
+              <button class="mock-btn" type="button">Learn more</button>
+            </div>
+            <div class="mock-cards">
+              <div class="mock-card"><strong>Card one</strong>Some content that stays right where it was.</div>
+              <div class="mock-card"><strong>Card two</strong>Forms, buttons and boxes all get the glass edges.</div>
+            </div>
+          </div>
+
+          <div class="chatbox">
+            <div class="chat-label">OpenCode chat</div>
+            <div class="chat-line"><span class="chat-prefix">›</span><span id="typed"></span><span class="caret" aria-hidden="true"></span></div>
+            <div class="chat-status" id="chat-status" aria-live="polite">Watch: someone types the command…</div>
+          </div>
+        </div>
+
+        <div class="stage-caption-row">
+          <p class="stage-caption" id="stage-caption">Before: plain browser styling</p>
+          <button class="btn btn-liquid btn-sm" id="replay" type="button"><span>Replay animation</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section container" id="how">
+      <div class="reveal">
+        <p class="eyebrow">How it works</p>
+        <h2 class="section-title">Three steps, zero migration</h2>
+      </div>
+      <div class="steps">
+        <article class="card reveal">
+          <span class="step-num">1</span>
+          <h3>Install once</h3>
+          <p>Copy the command + skill into your global OpenCode config with the one-command installer below. Works in every project.</p>
+        </article>
+        <article class="card reveal">
+          <span class="step-num">2</span>
+          <h3>Type /liquidglass</h3>
+          <p>Say <code>/liquidglass</code> with any target — a page, a component, a whole site. The skill adapts to your existing framework.</p>
+        </article>
+        <article class="card reveal">
+          <span class="step-num">3</span>
+          <h3>Glass everywhere</h3>
+          <p>Buttons, boxes, dropdowns, calendar and scrollbar turn to Liquid Glass. Light/dark switch included, functionality preserved.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section class="section container" id="install" style="padding-top: 0;">
+      <div class="reveal">
+        <p class="eyebrow">Install</p>
+        <h2 class="section-title">One command in the chatbox</h2>
+        <p class="section-lead">Paste one command into any OpenCode chat — it downloads and installs the plugin by itself. No manual download or unzip step. OpenCode V2 only, for now.</p>
+      </div>
+
+      <div class="install-grid">
+        <article class="card reveal">
+          <h3>In the OpenCode chatbox</h3>
+          <p>Copy this prompt into OpenCode — one paste, and it runs the installer for you:</p>
+          <div class="code-block" id="install-prompt">Install the Liquid Glass plugin automatically: run `curl -fsSL https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.sh | bash` on macOS/Linux, or `irm https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.ps1 | iex` on Windows PowerShell, wait for it to finish, then confirm /liquidglass is available.</div>
+          <div class="install-actions">
+            <button class="btn btn-primary btn-liquid btn-sm" type="button" data-copy="install-prompt"><span>Copy chatbox command</span></button>
+            <a class="btn btn-liquid btn-sm" href="data:application/zip;base64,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" download="liquidglass-plugin.zip" download><span>Download .zip</span></a>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <h3>Or directly in a terminal</h3>
+          <p>Same one-liner without the chatbox — it downloads and installs in one go:</p>
+          <div class="code-row"><code>irm https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.ps1 | iex</code><button class="btn btn-liquid btn-sm" type="button" data-copy-text="irm https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.ps1 | iex"><span>Copy</span></button></div>
+          <p class="fineprint">Windows PowerShell</p>
+          <div class="code-row"><code>curl -fsSL https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.sh | bash</code><button class="btn btn-liquid btn-sm" type="button" data-copy-text="curl -fsSL https://raw.githubusercontent.com/YOUR-USERNAME/opencode-liquidglass/main/install.sh | bash"><span>Copy</span></button></div>
+          <p class="fineprint">macOS / Linux — running .\install.ps1 / bash install.sh inside the unzipped folder also works offline.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- What's inside -->
+    <section class="section container" id="included" style="padding-top: 0;">
+      <div class="reveal">
+        <p class="eyebrow">What's inside</p>
+        <h2 class="section-title">Everything in the download</h2>
+      </div>
+      <div class="included">
+        <article class="card reveal">
+          <h3>The plugin</h3>
+          <ul>
+            <li><code>commands/liquidglass.md</code> — the <code>/liquidglass</code> slash command</li>
+            <li><code>skills/liquidglass/SKILL.md</code> — the full design-system skill</li>
+            <li><code>references/liquid-glass.css</code> — copy-ready tokens, glass, switch, dropdown, calendar, scrollbar</li>
+            <li><code>install.ps1</code> / <code>install.sh</code> — one-command installers</li>
+          </ul>
+        </article>
+        <article class="card reveal">
+          <h3>The look</h3>
+          <ul>
+            <li>Liquid Glass buttons &amp; boxes with layered rim-light edges</li>
+            <li>Exact-blue primary buttons (#0066ff) in both themes</li>
+            <li>Glass theme switch — sun in light, moon in dark</li>
+            <li>Custom glass dropdowns, calendar, inputs &amp; scrollbar — no native popups</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>LiquidGlass for OpenCode (V2) — type /liquidglass, get glass.</p>
+      <p>Glass button by @designali-in · Theme switch by ErzenXz (Uiverse.io)</p>
+    </div>
+  </footer>
+
+  <!-- Liquid Glass backdrop filter -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <filter id="container-glass" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05 0.05" numOctaves="1" seed="1" result="turbulence" />
+        <feGaussianBlur in="turbulence" stdDeviation="2" result="blurredNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="blurredNoise" scale="70" xChannelSelector="R" yChannelSelector="B" result="displaced" />
+        <feGaussianBlur in="displaced" stdDeviation="4" result="finalBlur" />
+        <feComposite in="finalBlur" in2="finalBlur" operator="over" />
+      </filter>
+    </defs>
+  </svg>
+
+  <script>
+    /* ============ Theme (light / dark) ============ */
+    (() => {
+      const root = document.documentElement;
+      const toggle = document.getElementById("theme-toggle");
+      const stored = localStorage.getItem("theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      function apply(theme) {
+        root.dataset.theme = theme;
+        const isDark = theme === "dark";
+        toggle.checked = isDark;
+        toggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+        localStorage.setItem("theme", theme);
+      }
+      apply(stored === "dark" || stored === "light" ? stored : prefersDark ? "dark" : "light");
+      toggle.addEventListener("change", () => apply(toggle.checked ? "dark" : "light"));
+    })();
+
+    /* ============ Typing -> Liquid Glass animation ============ */
+    (() => {
+      const stage = document.getElementById("demo");
+      const typedEl = document.getElementById("typed");
+      const statusEl = document.getElementById("chat-status");
+      const captionEl = document.getElementById("stage-caption");
+      const phrase = "/liquidglass make my website beautiful";
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      let runId = 0;
+
+      function setGlass(on) {
+        stage.classList.toggle("is-glass", on);
+        captionEl.innerHTML = on
+          ? 'After: <strong>/liquidglass applied</strong>'
+          : "Before: plain browser styling";
+        statusEl.textContent = on
+          ? "Done — the whole UI is Liquid Glass ✓"
+          : "Pressing Enter…";
+        statusEl.classList.toggle("done", on);
+      }
+
+      async function play() {
+        const id = ++runId;
+        const alive = () => id === runId;
+        stage.classList.remove("is-glass");
+        captionEl.textContent = "Before: plain browser styling";
+        statusEl.classList.remove("done");
+        statusEl.textContent = "Watch: someone types the command…";
+        typedEl.textContent = "";
+        if (reduced) {
+          typedEl.textContent = phrase;
+          setGlass(true);
+          return;
+        }
+        await sleep(700);
+        for (const ch of phrase) {
+          if (!alive()) return;
+          typedEl.textContent += ch;
+          await sleep(55 + Math.random() * 55);
+        }
+        if (!alive()) return;
+        statusEl.textContent = "Pressing Enter ↵";
+        await sleep(650);
+        if (!alive()) return;
+        setGlass(true);
+        await sleep(4800);
+        if (!alive()) return;
+        play();
+      }
+
+      document.getElementById("replay").addEventListener("click", play);
+      play();
+    })();
+
+    /* ============ Copy buttons ============ */
+    (() => {
+      for (const btn of document.querySelectorAll("[data-copy], [data-copy-text]")) {
+        btn.addEventListener("click", async () => {
+          const target = btn.dataset.copy ? document.getElementById(btn.dataset.copy) : null;
+          const text = target ? target.innerText.trim() : btn.dataset.copyText;
+          try { await navigator.clipboard.writeText(text); } catch { return; }
+          const label = btn.querySelector("span");
+          const original = label ? label.textContent : "";
+          if (label) label.textContent = "Copied ✓";
+          setTimeout(() => { if (label) label.textContent = original; }, 1800);
+        });
+      }
+    })();
+
+    /* ============ Scroll reveal ============ */
+    (() => {
+      const els = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) {
+        els.forEach((el) => el.classList.add("in-view"));
+        return;
+      }
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); }
+      }, { threshold: 0.12 });
+      els.forEach((el) => io.observe(el));
+    })();
+  </script>
+</body>
+</html>
